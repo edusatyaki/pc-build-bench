@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Bench</title>
+<meta name="claude:search" content="Build Bench is an interactive, step-by-step 3D guide to computer hardware. You tour the internal parts of a desktop PC, build one from motherboard to first boot, upgrade a laptop's RAM and SSD, and set up the external parts on a desk. Each lesson has a 3D scene where parts animate into place, plus steps, tips and a tools list. Similar to a PC building simulator or an assembly manual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e8e6e2,#111214);--panel:light-dark(#fbfaf8,#1b1c1f);--ink:light-dark(#1a1b1e,#ecebe7);
+--mute:light-dark(#6a6c71,#9a9ca2);--line:light-dark(#0000001a,#ffffff17);--chip:light-dark(#f0eeea,#25272b);
+--s1:light-dark(#f7f5f1,#2a2c31);--s2:light-dark(#d6d2ca,#121315);--acc:#ff5a1f;--accink:light-dark(#c2410c,#ff8a5c);
+--acc2:light-dark(#ffeee6,#3a2117);--pill:light-dark(#1d1f23,#ecebe7);--pillink:light-dark(#ffffff,#16171a);
+--cur:light-dark(#ffffff,#24262a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{display:block}
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;padding:14px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;letter-spacing:-.02em;margin-right:6px}
+.logo svg{color:var(--acc)}
+nav{display:flex;gap:4px;background:var(--panel);padding:5px;border-radius:999px;border:1px solid var(--line)}
+nav button{display:flex;align-items:center;gap:8px;padding:0 16px;height:40px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mute)}
+nav button:hover{color:var(--ink)}
+nav button.on{background:var(--pill);color:var(--pillink)}
+nav .n{font-size:12px;background:var(--chip);color:var(--mute);border-radius:99px;padding:0 7px;line-height:18px}
+nav button.on .n{background:#ffffff26;color:inherit}
+.hright{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.prog{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.prog i{display:block;width:90px;height:6px;border-radius:9px;background:var(--chip);overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:14px;min-height:0}
+.left{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;min-height:0}
+.hero{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,var(--s1),var(--s2));border:1px solid var(--line);min-height:300px}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.hud{position:absolute;left:22px;top:20px;max-width:min(380px,calc(100% - 44px));pointer-events:none}
+.hud .row{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--mute)}
+.tricky{display:inline-flex;align-items:center;gap:5px;background:var(--acc2);color:var(--accink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600}
+.hud h1{font-size:clamp(30px,3.4vw,46px);line-height:1.05;letter-spacing:-.03em;margin:8px 0 10px;font-weight:700}
+.hud p{margin:0;font-size:16px;line-height:1.45;max-width:340px;text-shadow:0 0 12px var(--s1),0 0 4px var(--s1)}
+.tools-hud{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.tools-hud button{height:40px;padding:0 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
+.hlab{display:none;align-items:center;gap:6px;margin-top:10px;background:var(--pill);color:var(--pillink);font-size:12px;font-weight:600;padding:5px 11px;border-radius:99px}
+.hint{position:absolute;right:18px;bottom:14px;font-size:12px;color:var(--mute);pointer-events:none}
+.tag{position:absolute;left:0;top:0;pointer-events:none;transition:opacity .3s}
+.tag i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 5px #ff5a1f40}
+.tag svg{position:absolute;left:0;top:-48px;overflow:visible}
+.tag b{position:absolute;left:44px;top:-64px;white-space:nowrap;background:var(--pill);color:var(--pillink);font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px}
+.tag.flip svg{transform:scaleX(-1);transform-origin:0 0}
+.tag.flip b{left:auto;right:44px}
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:10px;display:flex;align-items:center;gap:8px}
+.rail>button{flex:none;width:40px;height:40px;border-radius:50%;background:var(--chip);display:grid;place-items:center}
+.cards{position:relative;flex:1;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.card{flex:none;width:236px;display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;background:var(--chip);scroll-snap-align:start;text-align:left}
+.card .th{flex:none;width:62px;height:62px;border-radius:11px;display:grid;place-items:center;color:#1d1f23}
+.card .tx{display:grid;gap:1px}
+.card .no{font-size:15px;font-weight:700}
+.card .nm{font-size:14px;font-weight:600;line-height:1.2}
+.card .mt{font-size:12px;color:var(--mute)}
+.card .bar{height:3px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.card .bar b{display:block;height:100%;background:var(--acc)}
+.card.on{background:var(--pill);color:var(--pillink)}
+.card.on .mt{color:inherit;opacity:.75}
+.empty{padding:18px;color:var(--mute);font-size:14px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;min-height:0;gap:14px}
+.ah{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mute)}
+aside h2{font-size:30px;line-height:1.08;letter-spacing:-.025em;margin:0}
+aside .blurb{margin:0;font-size:15px;color:var(--mute)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--chip);border-radius:12px;padding:4px}
+.tabs button{height:38px;border-radius:9px;font-size:14px;font-weight:500;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs button.on{background:var(--cur);color:var(--ink);box-shadow:0 1px 3px #0000001f}
+.tabs .c{font-size:11px;background:var(--line);border-radius:99px;min-width:18px;line-height:18px;padding:0 5px}
+.tabs button.on .c{background:var(--pill);color:var(--pillink)}
+.tp{position:relative;flex:1;overflow-y:auto;min-height:120px;margin:0 -6px;padding:0 6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps li button{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;text-align:left;padding:10px;border-radius:12px;font-size:14px}
+.steps li button:hover{background:var(--chip)}
+.steps .mk{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mute)}
+.steps .done .mk{background:var(--chip);border-color:transparent;color:var(--ink)}
+.steps .done .tt{color:var(--mute)}
+.steps .tt{font-weight:600;line-height:22px}
+.steps .tm{font-size:12px;color:var(--mute);line-height:22px;font-variant-numeric:tabular-nums}
+.steps .cur button{background:var(--cur);border:1px solid var(--line);box-shadow:0 2px 10px #0000000f}
+.steps .cur .mk{background:var(--pill);border-color:transparent;color:var(--pillink)}
+.steps .tricky{font-size:10px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.steps .dt{display:block;font-weight:400;color:var(--mute);font-size:13.5px;line-height:1.45;margin-top:4px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px;border-radius:12px;background:var(--chip);font-size:14px;line-height:1.45}
+.list .ix{width:22px;height:22px;border-radius:50%;background:var(--acc2);color:var(--accink);display:grid;place-items:center;font-size:11px;font-weight:700}
+.list small{display:block;color:var(--mute);font-size:13px}
+.act{display:flex;gap:10px}
+.next{flex:1;height:54px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 20px -8px #ff5a1f99}
+.next:hover{filter:brightness(1.05)}
+.prev,.save{flex:none;width:54px;height:54px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center}
+.save.on{background:var(--pill);color:var(--pillink)}
+/* parts guide */
+.sheet{position:fixed;inset:0;background:#0000006b;display:none;place-items:center;padding:16px;z-index:20}
+.sheet.open{display:grid}
+.sbox{background:var(--panel);border-radius:22px;max-width:1100px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:26px}
+.shd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.shd h3{font-size:30px;letter-spacing:-.02em;margin:0;line-height:1.1}
+.shd p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.shd button{width:44px;height:44px;border-radius:50%;background:var(--chip);display:grid;place-items:center;flex:none}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.col h4{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.col h4 span{width:10px;height:10px;border-radius:3px;background:var(--acc)}
+.col:nth-child(2) h4 span{background:#3b82c4}.col:nth-child(3) h4 span{background:#7b8794}
+.pg{display:grid;gap:6px}
+.pg button,.pg div{display:block;width:100%;text-align:left;padding:11px 13px;border-radius:12px;background:var(--chip);font-size:14px;line-height:1.4}
+.pg button:hover{outline:1px solid var(--acc)}
+.pg b{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pg b em{font-style:normal;font-size:12px;color:var(--accink);font-weight:600}
+.pg small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+/* loader */
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:30;transition:opacity .5s}
+#loader.gone{opacity:0;pointer-events:none}
+.ld{display:grid;justify-items:center;gap:12px;font-weight:700;font-size:24px;letter-spacing:-.02em}
+.ld svg{color:var(--acc)}
+.ld i{display:block;width:150px;height:5px;background:var(--chip);border-radius:9px;overflow:hidden}
+.ld i b{display:block;height:100%;width:40%;background:var(--acc);border-radius:9px;animation:ld 1.2s ease-in-out infinite}
+.ld small{font-size:12px;color:var(--mute);font-weight:600}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+@media (max-width:1100px){main{grid-template-columns:minmax(0,1fr) 360px}}
+@media (max-width:900px){
+ .app{height:auto;min-height:100dvh}
+ main{grid-template-columns:minmax(0,1fr)}
+ .hero{height:62vh;min-height:380px}
+ .tp{overflow:visible}
+ .cols{grid-template-columns:minmax(0,1fr)}
+ .hright .prog i{width:60px}
+}
+@media (max-width:600px){
+ .app{padding:10px;gap:10px}
+ header{gap:10px}
+ nav{width:100%}nav button{flex:1;justify-content:center;padding:0 8px}
+ .hright{display:none}
+ .hud{left:16px;top:14px}.hud p{font-size:15px}
+ .card{width:200px}
+ nav svg{display:none}
+ .tag b,.tag svg{display:none}
+ .hlab{display:inline-flex!important}
+ aside{padding:18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="loader"><div class="ld">
+<svg width="56" height="56" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="10" width="20" height="20" rx="3"/><rect x="15" y="15" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/><path d="M15 4v6M20 4v6M25 4v6M15 30v6M20 30v6M25 30v6M4 15h6M4 20h6M4 25h6M30 15h6M30 20h6M30 25h6"/></svg>
+Build Bench<i><b></b></i><small id="ldmsg">Preparing the bench</small></div></div>
+
+<div class="app">
+<header>
+ <div class="logo"><svg width="28" height="28" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="10" y="10" width="20" height="20" rx="3"/><rect x="15" y="15" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/><path d="M15 4v6M25 4v6M15 30v6M25 30v6M4 15h6M4 25h6M30 15h6M30 25h6"/></svg>Build Bench</div>
+ <nav>
+  <button id="nvL" class="on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Lessons</button>
+  <button id="nvP"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>Parts guide</button>
+  <button id="nvS"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved <span class="n" id="savedN">0</span></button>
+ </nav>
+ <div class="hright"><div class="prog">Your progress <i><b id="progB"></b></i><span id="progT">0%</span></div></div>
+</header>
+<main>
+ <div class="left">
+  <section class="hero" id="hero" aria-label="3D view of the current step">
+   <canvas id="gl"></canvas>
+   <div class="tag" id="tag"><svg width="44" height="48"><path d="M0 48 L22 22 L44 22" fill="none" stroke="var(--acc)" stroke-width="1.6"/></svg><i></i><b id="tagT"></b></div>
+   <div class="hud">
+    <div class="row"><span id="hStep">Step 01 / 07</span><span class="tricky" id="hTricky"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>Tricky step</span></div>
+    <h1 id="hTitle">Loading</h1>
+    <p id="hText"></p>
+    <span class="hlab" id="hLab"></span>
+   </div>
+   <div class="tools-hud"><button id="reset" aria-label="Reset camera view"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Reset view</button></div>
+   <div class="hint">Drag to rotate · scroll to zoom</div>
+  </section>
+  <section class="rail" aria-label="Lessons">
+   <button id="cPrev" aria-label="Scroll lessons left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 5-7 7 7 7"/></svg></button>
+   <div class="cards" id="cards"></div>
+   <button id="cNext" aria-label="Scroll lessons right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 5 7 7-7 7"/></svg></button>
+  </section>
+ </div>
+ <aside>
+  <div class="ah"><span>Current lesson</span><span id="aNo">01 / 06</span></div>
+  <h2 id="aTitle"></h2>
+  <p class="blurb" id="aBlurb"></p>
+  <div class="chips" id="aChips"></div>
+  <div class="tabs" role="tablist">
+   <button role="tab" class="on" data-t="steps">Steps <span class="c" id="cSteps"></span></button>
+   <button role="tab" data-t="tips">Tips <span class="c" id="cTips"></span></button>
+   <button role="tab" data-t="tools">Tools <span class="c" id="cTools"></span></button>
+  </div>
+  <div class="tp" id="tp" role="tabpanel"></div>
+  <div class="act">
+   <button class="prev" id="back" aria-label="Previous step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+   <button class="next" id="next"><span id="nextT">Next step</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+   <button class="save" id="save" aria-label="Save lesson"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+  </div>
+ </aside>
+</main>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+ <div class="sbox">
+  <div class="shd"><div><h3 id="shT">Every part of a computer</h3><p>What each part does and where it plugs in. Tap a part with a lesson link to see it in 3D.</p></div>
+  <button id="shX" aria-label="Close parts guide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="cols" id="cols"></div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ================= CONTENT ================= */
+const KIDS=['cpu','paste','cooler','ram1','ram2','m2','cpuFanCable'];
+const BUILT=['case','standoffs','board',...KIDS,'psu','gpu','ssd','fanFront','fanRear'];
+const ICON={
+ chip:'<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="10" width="20" height="20" rx="3"/><rect x="15" y="15" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/><path d="M15 4v6M20 4v6M25 4v6M15 30v6M20 30v6M25 30v6M4 15h6M4 20h6M4 25h6M30 15h6M30 20h6M30 25h6"/></svg>',
+ board:'<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="5" width="30" height="30" rx="3"/><rect x="10" y="10" width="9" height="9" rx="1.5" fill="currentColor" stroke="none"/><path d="M24 9v12M28 9v12M9 27h16M9 31h10"/></svg>',
+ tower:'<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="4" width="20" height="32" rx="3"/><circle cx="20" cy="24" r="5"/><path d="M15 10h10"/></svg>',
+ plug:'<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4v8M26 4v8M10 12h20v6a10 10 0 0 1-20 0zM20 28v8"/></svg>',
+ laptop:'<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="24" height="16" rx="2"/><path d="M4 30h32l-3-6H7z"/></svg>',
+ desk:'<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="5" width="30" height="19" rx="2"/><path d="M20 24v6M13 30h14M7 35h18M30 31v4"/></svg>'
+};
+const L=[
+{id:'tour',title:'Meet the parts',icon:'chip',tint:'#ffd9c7',level:'Beginner',scene:'pc',layout:'case',cam:[9.5,46,22],
+ blurb:'Every desktop is built from the same core parts. Take a guided tour of a finished build before you put one together.',
+ base:[...BUILT,'c24','cEPS','cPCIe','cFP','cUSB'],
+ steps:[
+ {n:'Motherboard',f:'board',t:'1:00',cam:[8,58,12],l:'ATX board · 30.5 × 24.4 cm',s:'The board everything plugs into. It decides which CPU, memory and features you can use.',d:'Check two things: its socket (for example AM5 or LGA1700) and its size: ATX, micro-ATX or mini-ITX. The case has to support that size.'},
+ {n:'Processor (CPU)',rm:['cooler','cpuFanCable'],f:'cpu',t:'1:10',k:1,cam:[4.2,60,20],l:'CPU in its socket',s:'The CPU sits in the socket under the cooler and does the actual computing.',d:'Cores and clock speed set its performance. AMD and Intel chips only fit boards with the matching socket and chipset, so pick these two together.'},
+ {n:'CPU cooler',add:['cooler','cpuFanCable'],t:'0:50',cam:[5.5,35,35],l:'Tower cooler · air flows to the rear',s:'Pulls heat off the CPU through copper heat pipes into a stack of thin metal fins.',d:'Tower air coolers and all-in-one liquid coolers both work. Check the cooler height against the case limit, and its clearance over the RAM.'},
+ {n:'Memory (RAM)',f:'ram2',t:'0:55',cam:[4.6,40,40],l:'2 × DDR5 sticks, slots A2 + B2',s:'Fast short-term workspace. More RAM lets more programs and browser tabs stay open at once.',d:'Desktops use full-size DIMMs, DDR4 or DDR5, and the board only takes one of the two. 16 GB is the minimum today; 32 GB suits gaming and creative work.'},
+ {n:'Storage (SSD)',f:'m2',t:'0:55',cam:[4.6,62,15],l:'NVMe M.2 SSD',s:'Keeps your files and the operating system when the power is off.',d:'An NVMe M.2 SSD screws straight onto the board and is the fastest choice. 2.5-inch SATA SSDs and hard drives add cheaper extra space.'},
+ {n:'Graphics card (GPU)',f:'gpu',t:'1:05',cam:[6.5,30,25],l:'GPU in the top PCIe x16 slot',s:'Draws the picture on your screen and does the heavy lifting in games, video and 3D work.',d:'It sits in the top PCIe x16 slot and usually needs its own power cable. Your monitor plugs into the card, not the motherboard.'},
+ {n:'Power supply (PSU)',f:'psu',t:'0:50',cam:[6,35,40],l:'ATX power supply · 750 W',s:'Turns wall power into the steady low voltages every other part runs on.',d:'Choose a unit with headroom over your system\'s peak draw (650 to 850 W covers most builds) and an 80 PLUS Gold or better efficiency rating.'}
+ ],
+ tips:['Check compatibility before buying: CPU socket and motherboard must match, and so must the RAM type (DDR4 or DDR5).','The power supply is the part people skimp on. A cheap one can take other parts with it when it fails.','A case needs airflow: cool air in at the front, hot air out at the back and top.','An SSD makes more difference to how fast a PC feels day to day than almost any other upgrade.','Laptops have the same parts, just smaller and often soldered down. See the laptop lesson for what you can swap.'],
+ tools:[['Motherboard','ATX, micro-ATX or mini-ITX'],['CPU','Matches the board socket'],['CPU cooler','Air tower or liquid AIO'],['RAM','Two matching sticks'],['NVMe SSD','1 TB is a good start'],['Graphics card','Optional if the CPU has graphics'],['Power supply','650–850 W, 80 PLUS Gold'],['Case and fans','Fits your board size']]},
+
+{id:'board-prep',title:'Prepare the motherboard',icon:'board',tint:'#d7e6f5',level:'Intermediate',scene:'pc',layout:'bench',cam:[6.5,52,18],
+ blurb:'Install the CPU, cooler, memory and SSD while the board sits on its box. It is far easier than working inside the case.',
+ base:['mbBox','board'],
+ steps:[
+ {n:'Ground yourself',f:'board',t:'0:45',l:'Board on its box, not on the bag',s:'Touch bare metal to discharge static, then set the motherboard on top of its own box.',d:'Work on a hard table, not carpet. Hold parts by their edges and keep them in their anti-static bags until you need them.'},
+ {n:'Drop in the CPU',add:['cpu'],t:'1:30',k:1,cam:[3.6,58,20],l:'Gold triangle ↔ socket corner mark',s:'Lift the socket lever, match the gold triangle to the socket mark, and lower the chip straight in.',d:'No pressure needed: the CPU falls into place under its own weight. Never slide it around. Close the lever; on Intel boards the plastic cover pops off here.'},
+ {n:'Apply thermal paste',add:['paste'],t:'0:40',cam:[3.2,62,20],l:'Pea-sized dot in the centre',s:'A pea-sized dot in the centre of the CPU is enough. The cooler spreads it.',d:'Skip this if your cooler has paste pre-applied. Too much paste is messy but harmless; too little leaves hot spots.'},
+ {n:'Mount the cooler',add:['cooler'],t:'1:50',k:1,cam:[5.5,34,30],l:'Peel the film off the base first',s:'Peel the plastic film off the cooler base, then tighten its screws a little at a time in a cross pattern.',d:'Uneven pressure leaves the cooler crooked and the CPU hot. Point the fan so air flows toward the rear ports, where the exhaust fan will be.'},
+ {n:'Install the RAM',add:['ram1','ram2'],t:'1:00',cam:[4.6,42,42],l:'Slots A2 + B2',s:'Open the slot latches, line up the notch, and press both ends down until the latches click.',d:'With two sticks, use slots A2 and B2, usually the second and fourth from the CPU, for dual channel. The board and manual label them.'},
+ {n:'Fit the M.2 SSD',add:['m2'],t:'1:10',cam:[3.8,55,10],l:'In at 30°, then press flat',s:'Slide the drive into the M.2 slot at a 30° angle, press it flat, and fix it with the screw or latch.',d:'If the slot has a heatsink, remove it first and peel the film off its thermal pad before you put it back.'},
+ {n:'Plug in the cooler fan',add:['cpuFanCable'],t:'0:30',cam:[4.2,40,-25],l:'CPU_FAN header',s:'Connect the cooler\'s fan cable to the CPU_FAN header near the top edge of the board.',d:'If the board sees no fan on CPU_FAN, many boards refuse to boot or show a warning on screen.'}
+ ],
+ tips:['Read the first pages of the motherboard manual. It shows the RAM slot order and where every header is.','If the cooler has a backplate, fit it now, before the board goes into the case.','If a big cooler blocks the first RAM slot, install the RAM before the cooler.','Keep the socket cover: you need it if you ever return the board.','Never touch the pins in the socket or the gold pads under the CPU.'],
+ tools:[['Phillips #2 screwdriver','Magnetic tip helps'],['Thermal paste','If not pre-applied'],['Anti-static wrist strap','Optional, clip to bare metal'],['Motherboard manual','Slot and header map'],['Small parts tray','For screws and standoffs'],['Flashlight','To see socket marks']]},
+
+{id:'into-case',title:'Build it into the case',icon:'tower',tint:'#e3dcf2',level:'Intermediate',scene:'pc',layout:'case',cam:[10,48,22],
+ blurb:'Lay the case on its side, mount the prepared board, then add the power supply, graphics card, drives and fans.',
+ base:['case','standoffs'],
+ steps:[
+ {n:'Lay the case flat',f:'standoffs',t:'0:50',cam:[8.5,60,15],l:'Standoffs line up with board holes',s:'Take off both side panels and lay the case down so the motherboard tray faces up.',d:'Count the brass standoffs: each one must sit under a hole in your board. A standoff with no hole above it can short the board.'},
+ {n:'Mount the motherboard',add:['board',...KIDS],f:'board',t:'2:00',k:1,cam:[8,50,25],l:'Ports through the rear opening',s:'Lower the board at an angle so its ports slide into the rear opening, then screw it onto the standoffs.',d:'Snug is enough; don\'t overtighten. If the board has no built-in I/O shield, clip the separate shield into the case before this step.'},
+ {n:'Install the power supply',add:['psu'],t:'1:20',cam:[7,40,35],l:'Fan faces the dust filter',s:'Slide the PSU into the bottom bay with its fan facing the vent, and fix it with four screws at the back.',d:'With a modular PSU, attach just the cables you need first: 24-pin, 8-pin CPU, PCIe and SATA.'},
+ {n:'Seat the graphics card',add:['gpu'],t:'1:30',k:1,cam:[7,32,25],l:'Top PCIe x16 slot',s:'Remove two slot covers, line the card up with the top PCIe x16 slot, and press until the latch clicks.',d:'Screw the bracket to the case so the card can\'t sag. Very heavy cards benefit from a support bracket under the far end.'},
+ {n:'Add a SATA drive',add:['ssd'],t:'1:00',cam:[6,48,40],l:'SATA data + SATA power',s:'Mount a 2.5-inch SSD on the tray or in a drive sled, then connect its two cables.',d:'Optional if you only use the M.2 drive. SATA drives need a data cable to the board and a power cable from the PSU; M.2 drives need neither.'},
+ {n:'Fit the case fans',add:['fanFront','fanRear'],t:'1:10',cam:[10,50,30],l:'Front intake → rear exhaust',s:'Front fans pull cool air in; the rear fan pushes hot air out.',d:'Small arrows on the fan frame show airflow and spin direction. Plug fans into the SYS_FAN headers or a fan hub.'}
+ ],
+ tips:['If you\'re unsure about any part, do a test boot on the motherboard box first. It\'s easier to fix problems out of the case.','Thread the big cables through the grommets before you mount the board.','Cases come with a bag of screws sorted by type: keep them apart.','Peel the protective film off the panels last so they don\'t get scratched.'],
+ tools:[['Phillips #2 screwdriver','Long shaft for deep screws'],['Case screw kit','Comes with the case'],['Zip ties or velcro straps','For cable runs'],['GPU support bracket','Optional, for heavy cards'],['Side cutters','To trim zip ties']]},
+
+{id:'wiring',title:'Wire it up and boot',icon:'plug',tint:'#ffe6b8',level:'Intermediate',scene:'pc',layout:'case',cam:[10,50,22],
+ blurb:'Connect power and front-panel cables, close the case, and check that the system reaches the BIOS.',
+ base:[...BUILT],
+ steps:[
+ {n:'24-pin board power',add:['c24'],t:'1:00',cam:[7,45,45],l:'ATX 24-pin',s:'The widest cable. It clicks into the long connector on the right edge of the board.',d:'Push until the clip snaps over. A half-seated 24-pin is the most common reason a new build won\'t power on.'},
+ {n:'8-pin CPU power',add:['cEPS'],t:'1:10',k:1,cam:[7,48,-10],l:'EPS 8-pin (CPU)',s:'Route the EPS cable to the top-left corner of the board, above the CPU.',d:'It looks like a PCIe cable but the two are not interchangeable. The PSU end is usually marked CPU.'},
+ {n:'GPU power',add:['cPCIe'],t:'0:50',cam:[6.5,40,30],l:'PCIe 8-pin / 12V-2x6',s:'Plug the PCIe power cables into the top edge of the graphics card.',d:'Where the card has two sockets, use two separate cables from the PSU rather than one daisy-chained cable. Push 12V-2x6 plugs fully home.'},
+ {n:'Front panel header',add:['cFP'],t:'1:40',k:1,cam:[5,55,40],l:'PWR_SW · RESET · LED',s:'Connect the tiny power switch, reset and LED wires to the header at the bottom-right of the board.',d:'This is the fiddliest step. Follow the diagram in the manual: LED wires have a + and −, switch wires don\'t care which way round.'},
+ {n:'USB and audio headers',add:['cUSB'],t:'0:50',cam:[5.5,50,45],l:'USB 3.0 header',s:'Plug in the front USB 3 cable and the HD Audio cable so the case\'s front ports work.',d:'The USB 3 plug only fits one way: line up the blocked pin. Front USB-C ports use their own smaller header.'},
+ {n:'Tidy cables and close',add:['glass'],t:'1:30',cam:[10,40,22],l:'Glass side panel',s:'Tie the cables behind the tray, keep them clear of the fans, then refit the glass panel.',d:'Neat cables keep air moving and make later upgrades easier. Check that no cable touches a fan blade.'},
+ {n:'First boot and BIOS',pw:1,f:'cooler',t:'2:00',k:1,cam:[8,40,35],l:'Fans spin → press Del or F2',s:'Plug the monitor into the GPU, switch the PSU on, press power, and tap Del or F2 to open the BIOS.',d:'In the BIOS, check that the CPU, RAM and drives are detected, and turn on XMP or EXPO for full memory speed. Then install your OS from a USB drive.'}
+ ],
+ tips:['Push every plug until you feel or hear a click. Half-seated cables cause most no-boot problems.','The front panel pin layout is printed on the board next to the header, and in the manual.','No boot? Re-seat the RAM, check the 8-pin CPU cable, and look at the debug LEDs on the board.','Keep the PSU switch off whenever you plug or unplug anything inside.','The first boot can take a minute or two while the board trains the memory. Be patient.'],
+ tools:[['PSU cables','24-pin, EPS, PCIe, SATA'],['Zip ties','Or velcro straps'],['Monitor and cable','HDMI or DisplayPort'],['Keyboard','Wired is simplest for the BIOS'],['USB drive','8 GB+ with OS installer'],['Flashlight','For header labels']]},
+
+{id:'laptop',title:'Upgrade a laptop',icon:'laptop',tint:'#d5ece3',level:'Intermediate',scene:'laptop',cam:[5.6,56,12],
+ blurb:'Most laptops let you upgrade the RAM and SSD from underneath. Work slowly: laptop parts are small and clips break easily.',
+ base:['lapBody','charger','bottomPanel','screws','batConn','lapRamOld','lapSsdOld'],
+ steps:[
+ {n:'Shut down and unplug',rm:['charger'],t:'0:40',f:'lapBody',l:'Lid closed, face down on a cloth',s:'Shut down fully (not sleep), unplug the charger, close the lid and lay it face down on a soft cloth.',d:'Check your model\'s service manual first: many thin laptops have RAM soldered to the board, which can\'t be upgraded.'},
+ {n:'Undo the bottom screws',rm:['screws'],t:'1:00',cam:[5,62,15],l:'Keep screws in order',s:'Remove every screw on the bottom panel and keep them in order. Some may be different lengths.',d:'Most laptops use Phillips #0 or Torx T5 screws. Some hide under rubber feet or stickers.'},
+ {n:'Pry off the bottom panel',rm:['bottomPanel'],t:'1:20',k:1,cam:[5.6,56,12],l:'Plastic pry tool only',s:'Start at a corner near the hinge with a plastic pry tool and work around the edge to release the clips.',d:'Never use a metal screwdriver: it scratches the case and can cut ribbon cables. If the panel resists, look for a missed screw.'},
+ {n:'Disconnect the battery',rm:['batConn'],t:'0:40',k:1,cam:[3.2,55,15],l:'Battery connector',s:'Before touching anything else, unplug the battery connector from the mainboard.',d:'Pull the connector straight back by its sides, not by the wires. This stops any short circuit while you swap parts.'},
+ {n:'Swap the RAM',rm:['lapRamOld'],add:['lapRam'],f:'lapRam',t:'1:10',cam:[3,50,-15],l:'SO-DIMM · in at 30°, press down',s:'Spread the side clips so the old stick tilts up, pull it out, then slide the new one in at 30° and press down.',d:'Laptop RAM is SO-DIMM, shorter than desktop sticks. Match the type (DDR4 or DDR5) and speed from your laptop\'s spec sheet.'},
+ {n:'Swap the SSD',rm:['lapSsdOld'],add:['lapSsd'],f:'lapSsd',t:'1:10',cam:[3,50,20],l:'M.2 2280 NVMe',s:'Remove the single screw, take out the old M.2 drive, and fit the new one the same way.',d:'Check the length: most laptops take 2280 (80 mm) drives. Clone the old drive first, or plan a fresh OS install from USB.'},
+ {n:'Reconnect and close',add:['batConn','bottomPanel','screws'],f:'bottomPanel',t:'1:20',cam:[5.6,56,12],l:'Battery back in first',s:'Plug the battery back in, clip the panel on, refit the screws, then boot and check the new parts.',d:'The first boot after a RAM change can take a minute while the laptop retrains memory. A black screen for a while is normal.'}
+ ],
+ tips:['Look up your exact model\'s service manual or a teardown video before you start.','Use a magnetic mat or an ice-cube tray to keep screws in order.','Back up your files before you swap the SSD.','Rubber feet and stickers often hide screws. Peel them carefully and they\'ll stick back.','If it won\'t boot after a RAM upgrade, wait a minute, then try one stick at a time.'],
+ tools:[['Precision screwdriver set','Phillips #0, Torx T5'],['Plastic pry tool','Or an old guitar pick'],['SO-DIMM RAM','Matches your laptop'],['M.2 2280 NVMe SSD','Check length and key'],['Magnetic screw mat','Keeps screws in order'],['USB drive','With OS installer']]},
+
+{id:'desk',title:'Set up the desk',icon:'desk',tint:'#f5d8de',level:'Beginner',scene:'desk',cam:[14,24,0],tgt:[1.2,1.4,-.6],
+ blurb:'Connect the external parts: screen, keyboard, mouse, audio, webcam, network and power. Most of it is plug and play.',
+ base:['tower'],
+ steps:[
+ {n:'Place the monitor',add:['monitor'],t:'0:50',cam:[12,22,0],l:'Top edge ≈ eye level',s:'Put the screen about an arm\'s length away with its top edge at or slightly below eye level.',d:'Face it away from windows to avoid glare, and tilt it back a little so you look slightly down.'},
+ {n:'Connect the display',add:['displayCable'],t:'1:00',k:1,cam:[11,28,145],l:'GPU ports, not motherboard',s:'Plug the HDMI or DisplayPort cable into the graphics card\'s ports, low on the back of the PC.',d:'Plug into the motherboard\'s video ports above and you get no picture, or slow built-in graphics. DisplayPort suits high refresh rates best.'},
+ {n:'Keyboard and mouse',add:['keyboard','mouse','kbCable','mouseCable'],f:'keyboard',t:'0:40',cam:[11,34,8],l:'USB',s:'Plug them into USB ports on the back, or put a wireless receiver in a front port.',d:'Use the plain USB 2.0 ports for keyboard and mouse and save the faster blue or red ports for drives.'},
+ {n:'Speakers or headset',add:['speakers','spkCable'],t:'0:40',cam:[13,25,-10],l:'Green jack = audio out',s:'Connect speakers to the green 3.5 mm audio jack, or use USB or Bluetooth.',d:'Monitors with built-in speakers get sound through the HDMI or DisplayPort cable; choose them as the output in sound settings.'},
+ {n:'Webcam and microphone',add:['webcam','camCable'],t:'0:40',cam:[10,18,8],l:'Webcam · USB',s:'Clip the webcam on top of the monitor and plug its USB cable into the PC.',d:'Most webcams have a microphone built in. A pink 3.5 mm jack is for a separate wired mic.'},
+ {n:'Network',add:['router','ethCable'],t:'0:45',cam:[13,30,-35],l:'Ethernet (RJ45)',s:'Run an Ethernet cable from the router to the PC\'s network port for the most stable connection.',d:'Wi-Fi works too if the motherboard has it: screw the antennas onto the rear ports.'},
+ {n:'Power on',add:['strip','powerCables'],pw:1,f:'strip',t:'0:50',cam:[14,26,-12],l:'Surge protector',s:'Plug the PC and monitor into a surge protector, flip the PSU switch to I, and press power.',d:'A UPS adds battery backup so a power cut doesn\'t lose unsaved work. Never plug one power strip into another.'}
+ ],
+ tips:['Plug the monitor into the graphics card, not the motherboard. It is the most common setup mistake.','For 144 Hz and faster monitors, use DisplayPort or an HDMI 2.1 cable.','Set the refresh rate in your OS display settings: it often defaults to 60 Hz.','Keep the tower off thick carpet so the bottom air intake isn\'t blocked.','Label each cable with tape at both ends; future you will thank you.'],
+ tools:[['Monitor','With HDMI or DisplayPort'],['Display cable','DisplayPort or HDMI'],['Keyboard and mouse','USB or wireless'],['Speakers or headset','3.5 mm, USB or Bluetooth'],['Webcam','USB, with built-in mic'],['Ethernet cable','Cat 6'],['Surge protector or UPS','Grounded outlet']]}
+];
+const GUIDE=[
+ ['Inside the PC',[
+  ['Motherboard','Main circuit board; every part connects to it.','tour',0],
+  ['Processor (CPU)','Runs programs. Sits in the socket under the cooler.','tour',1],
+  ['CPU cooler','Moves heat off the CPU with fins and a fan, or liquid.','tour',2],
+  ['Memory (RAM)','Fast short-term memory for running programs.','tour',3],
+  ['Storage (SSD / HDD)','Keeps the OS and files when the power is off.','tour',4],
+  ['Graphics card (GPU)','Renders the picture; the monitor plugs in here.','tour',5],
+  ['Power supply (PSU)','Turns wall power into DC for every part.','tour',6],
+  ['Case and fans','Holds everything; fans move air in and out.','into-case',5],
+  ['Wi-Fi / network card','Wired or wireless network, often built into the board.']]],
+ ['Outside the PC',[
+  ['Monitor','Shows the picture. HDMI or DisplayPort to the GPU.','desk',0],
+  ['Display cable','DisplayPort or HDMI from GPU to monitor.','desk',1],
+  ['Keyboard and mouse','Input over USB or a wireless receiver.','desk',2],
+  ['Speakers or headset','Audio out via 3.5 mm, USB or Bluetooth.','desk',3],
+  ['Webcam and microphone','Video calls; usually one USB device.','desk',4],
+  ['Router or modem','Internet over Ethernet or Wi-Fi.','desk',5],
+  ['Surge protector or UPS','Guards against spikes and power cuts.','desk',6],
+  ['Printer, drives, USB hub','Extras that plug into spare USB ports.']]],
+ ['Inside a laptop',[
+  ['Battery','Powers it unplugged. Disconnect it before any repair.','laptop',3],
+  ['SO-DIMM RAM','Smaller laptop memory; sometimes soldered.','laptop',4],
+  ['M.2 SSD','Storage, usually the 2280 size.','laptop',5],
+  ['Bottom panel and screws','Clips plus Phillips #0 or Torx screws.','laptop',2],
+  ['Fans and heat pipes','Carry heat from the CPU to the vents.'],
+  ['Screen, keyboard, trackpad','The built-in versions of the external parts.']]]
+];
+
+/* ================= UI STATE ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const secs=t=>{const[m,s]=t.split(':');return +m*60+ +s};
+const fmt=s=>`${Math.floor(s/60)} min ${s%60} sec`;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let saved=store.get('bb-saved',[]),prog=store.get('bb-progress',{}),tab='steps',onlySaved=false;
+let li=0,si=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function cardsHTML(){
+ const list=L.map((x,i)=>[x,i]).filter(([x])=>!onlySaved||saved.includes(x.id));
+ if(!list.length)return '<div class="empty">No saved lessons yet. Tap the bookmark next to Next step to save one.</div>';
+ return list.map(([x,i])=>{const tot=x.steps.reduce((a,s)=>a+secs(s.t),0);const p=Math.round(100*(prog[x.id]||0)/x.steps.length);
+  return `<button class="card${i===li?' on':''}" data-i="${i}"><span class="th" style="background:${x.tint}">${ICON[x.icon]}</span><span class="tx"><span class="no">${pad(i+1)}</span><span class="nm">${esc(x.title)}</span><span class="mt">${Math.floor(tot/60)}:${pad(tot%60)} · ${x.steps.length} steps</span><span class="bar"><b style="width:${p}%"></b></span></span></button>`}).join('');
+}
+function renderCards(){$('#cards').innerHTML=cardsHTML();const on=$('#cards .on'),cs=$('#cards');if(on&&(on.offsetLeft<cs.scrollLeft||on.offsetLeft+on.offsetWidth>cs.scrollLeft+cs.clientWidth))cs.scrollTo({left:on.offsetLeft-8,behavior:reduce?'auto':'smooth'})}
+function renderPanel(){
+ const x=L[li],st=x.steps[si],tot=x.steps.reduce((a,s)=>a+secs(s.t),0);
+ $('#aNo').textContent=`${pad(li+1)} / ${pad(L.length)}`;
+ $('#aTitle').textContent=x.title;$('#aBlurb').textContent=x.blurb;
+ $('#aChips').innerHTML=`<span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>${x.level}</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${fmt(tot)}</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>${x.steps.length} steps</span>`;
+ $('#cSteps').textContent=x.steps.length;$('#cTips').textContent=x.tips.length;$('#cTools').textContent=x.tools.length;
+ document.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===tab);b.setAttribute('aria-selected',b.dataset.t===tab)});
+ const tp=$('#tp');
+ if(tab==='steps')tp.innerHTML='<ol class="steps">'+x.steps.map((s,i)=>{const c=i<si?'done':i===si?'cur':'';
+  return `<li class="${c}"><button data-s="${i}"><span class="mk">${i<si?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>':i+1}</span><span class="tt">${esc(s.n)}${s.k?'<span class="tricky">Tricky</span>':''}${i===si?`<span class="dt">${esc(s.d)}</span>`:''}</span><span class="tm">${s.t}</span></button></li>`}).join('')+'</ol>';
+ else if(tab==='tips')tp.innerHTML='<ul class="list">'+x.tips.map((t,i)=>`<li><span class="ix">${i+1}</span><span>${esc(t)}</span></li>`).join('')+'</ul>';
+ else tp.innerHTML='<ul class="list">'+x.tools.map((t,i)=>`<li><span class="ix">${i+1}</span><span>${esc(t[0])}<small>${esc(t[1])}</small></span></li>`).join('')+'</ul>';
+ const cur=tp.querySelector('.cur');if(cur&&tp.scrollHeight>tp.clientHeight+2){const t=cur.offsetTop,b=t+cur.offsetHeight;if(t<tp.scrollTop)tp.scrollTop=t-6;else if(b>tp.scrollTop+tp.clientHeight)tp.scrollTop=b-tp.clientHeight+6}
+ $('#hStep').textContent=`Step ${pad(si+1)} / ${pad(x.steps.length)}`;
+ $('#hTricky').style.display=st.k?'':'none';
+ $('#hTitle').textContent=st.n;$('#hText').textContent=st.s;$('#tagT').textContent=st.l;$('#hLab').textContent='● '+st.l;
+ const last=si===x.steps.length-1;
+ $('#nextT').textContent=!last?'Next step':li<L.length-1?'Next lesson':'Start over';
+ $('#back').disabled=li===0&&si===0;$('#back').style.opacity=$('#back').disabled?.4:1;
+ $('#save').classList.toggle('on',saved.includes(x.id));$('#save').setAttribute('aria-label',saved.includes(x.id)?'Remove from saved':'Save lesson');
+ $('#savedN').textContent=saved.length;
+ const total=L.reduce((a,l)=>a+l.steps.length,0),done=L.reduce((a,l)=>a+(prog[l.id]||0),0);
+ const pc=Math.round(100*done/total);$('#progB').style.width=pc+'%';$('#progT').textContent=pc+'%';
+}
+function go(l,s,push=true){
+ const changed=l!==li;li=l;si=Math.max(0,Math.min(s,L[l].steps.length-1));
+ prog[L[li].id]=Math.max(prog[L[li].id]||0,si+1);store.set('bb-progress',prog);
+ renderPanel();renderCards();
+ if(push){const h='#'+L[li].id+'-'+(si+1);if(location.hash!==h)history.replaceState(null,'',h)}
+ if(window.applyStep)applyStep(changed);
+}
+function fromHash(){const m=location.hash.match(/^#(.+)-(\d+)$/);if(!m)return false;const i=L.findIndex(x=>x.id===m[1]);if(i<0)return false;go(i,+m[2]-1,false);return true}
+function next(){const x=L[li];if(si<x.steps.length-1)go(li,si+1);else if(li<L.length-1)go(li+1,0);else go(0,0)}
+function back(){if(si>0)go(li,si-1);else if(li>0)go(li-1,L[li-1].steps.length-1)}
+
+$('#next').addEventListener('click',next);$('#back').addEventListener('click',back);
+$('#tp').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)go(li,+b.dataset.s)});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;renderPanel()}));
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&+b.dataset.i!==li)go(+b.dataset.i,0)});
+const scrollCards=d=>$('#cards').scrollBy({left:d*250,behavior:reduce?'auto':'smooth'});
+$('#cPrev').addEventListener('click',()=>scrollCards(-1));$('#cNext').addEventListener('click',()=>scrollCards(1));
+$('#save').addEventListener('click',()=>{const id=L[li].id;saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];store.set('bb-saved',saved);renderPanel();renderCards()});
+function setNav(w){['nvL','nvP','nvS'].forEach(id=>$('#'+id).classList.toggle('on',id===w))}
+$('#nvL').addEventListener('click',()=>{onlySaved=false;setNav('nvL');renderCards()});
+$('#nvS').addEventListener('click',()=>{onlySaved=true;setNav('nvS');renderCards()});
+$('#nvP').addEventListener('click',()=>{setNav('nvP');$('#sheet').classList.add('open');$('#shX').focus()});
+function closeSheet(){$('#sheet').classList.remove('open');setNav(onlySaved?'nvS':'nvL')}
+$('#shX').addEventListener('click',closeSheet);
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet();const b=e.target.closest('[data-g]');if(b){const[id,s]=b.dataset.g.split('|');closeSheet();go(L.findIndex(x=>x.id===id),+s)}});
+$('#cols').innerHTML=GUIDE.map(([h,items])=>`<div class="col"><h4><span></span>${h}</h4><div class="pg">${items.map(([n,d,id,s])=>id?`<button data-g="${id}|${s}"><b>${esc(n)}<em>See in 3D →</em></b><small>${esc(d)}</small></button>`:`<div><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join('')}</div></div>`).join('');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))return closeSheet();if(e.target.closest('input,textarea')||$('#sheet').classList.contains('open'))return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')back()});
+addEventListener('hashchange',fromHash);
+if(!fromHash())go(0,0,false);
+
+/* ================= 3D ================= */
+if(!window.THREE){$('#ldmsg').textContent='3D view could not load. The steps still work.';setTimeout(()=>$('#loader').classList.add('gone'),1200);}
+else{
+const T=THREE,canvas=$('#gl'),hero=$('#hero');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();
+const camera=new T.PerspectiveCamera(38,1,.1,200);camera.position.set(8,7,8);
+const controls=new T.OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=2;controls.maxDistance=30;controls.maxPolarAngle=Math.PI*.48;controls.enablePan=false;
+scene.add(new T.HemisphereLight(0xffffff,0x8a857c,.75));
+const sun=new T.DirectionalLight(0xffffff,1.25);sun.position.set(6,14,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:45});sun.shadow.bias=-.0004;sun.shadow.radius=4;scene.add(sun);
+const fill=new T.DirectionalLight(0xdfe8ff,.4);fill.position.set(-8,6,-4);scene.add(fill);
+const catcher=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.16}));catcher.rotation.x=-Math.PI/2;catcher.position.y=-.2;catcher.receiveShadow=true;scene.add(catcher);
+
+const lin=h=>new T.Color(h).convertSRGBToLinear();
+const M=(c,r=.6,m=.1,x={})=>new T.MeshStandardMaterial(Object.assign({color:lin(c),roughness:r,metalness:m},x));
+const LED=(c)=>{const m=M(c,.4,.1);m.userData.led=lin(c);return m};
+const mesh=(g,mat)=>{const o=new T.Mesh(g,mat);o.castShadow=o.receiveShadow=true;return o};
+const at=(p,o,x,y,z)=>{o.position.set(x,y,z);p.add(o);return o};
+const box=(p,w,h,d,mat,x=0,y=0,z=0)=>at(p,mesh(new T.BoxGeometry(w,h,d),mat),x,y,z);
+const cyl=(p,r,h,mat,x=0,y=0,z=0,seg=24)=>at(p,mesh(new T.CylinderGeometry(r,r,h,seg),mat),x,y,z);
+function rr(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function rbox(p,w,h,d,r,mat,x=0,y=0,z=0){const g=new T.ExtrudeGeometry(rr(w,d,r),{depth:h,bevelEnabled:false,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,-h/2,0);return at(p,mesh(g,mat),x,y,z)}
+const spinners=[];
+function fan(p,s,fc,bc,x,y,z,axis){
+ const g=new T.Group(),sh=rr(s,s,s*.1),hole=new T.Path();hole.absarc(0,0,s*.46,0,Math.PI*2,true);sh.holes.push(hole);
+ const t=s*.2,fg=new T.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false,curveSegments:28});fg.translate(0,0,-t/2);g.add(mesh(fg,M(fc,.5,.15)));
+ const rot=new T.Group();g.add(rot);const hub=mesh(new T.CylinderGeometry(s*.15,s*.15,t*.8,24),M(bc,.5,.1));hub.rotation.x=Math.PI/2;rot.add(hub);
+ const bm=M(bc,.45,.05);for(let i=0;i<7;i++){const piv=new T.Group();piv.rotation.z=i*Math.PI*2/7;const b=mesh(new T.BoxGeometry(s*.3,s*.13,t*.1),bm);b.position.x=s*.29;b.rotation.x=.55;piv.add(b);rot.add(piv)}
+ spinners.push(rot);if(axis==='x')g.rotation.y=Math.PI/2;if(axis==='y')g.rotation.x=-Math.PI/2;return at(p,g,x,y,z);
+}
+const V=(a)=>new T.Vector3(...a);
+function cable(p,pts,r,c,plug){const cu=new T.CatmullRomCurve3(pts.map(V));const o=mesh(new T.TubeGeometry(cu,Math.max(24,pts.length*14),r,8,false),M(c,.7,.05));p.add(o);
+ if(plug){const s=r*3.2;[pts[0],pts[pts.length-1]].forEach(q=>box(p,s,s,s*1.4,M('#2a2c31',.5,.2),...q))}return o}
+const roots={pc:new T.Group(),laptop:new T.Group(),desk:new T.Group()};Object.values(roots).forEach(r=>scene.add(r));
+const P={};
+function part(name,scene,o,build){const g=new T.Group();build(g);(o.parent?P[o.parent].obj:roots[scene]).add(g);
+ g.traverse(m=>{if(m.isMesh&&!m.userData.part)m.userData.part=name});
+ P[name]={name,scene,obj:g,parent:o.parent||null,home:o.home?(Array.isArray(o.home)?V(o.home):{bench:V(o.home.bench),case:V(o.home.case)}):V([0,0,0]),from:V(o.from||[0,1.4,0]),anchor:V(o.anchor||[0,0,0])};}
+
+/* ---------- PC: case ---------- */
+const white='#eeede9',dark='#1f2125',gun='#3b4047';
+part('case','pc',{},g=>{
+ const w=M(white,.55,.15);
+ box(g,4.6,.06,4.8,w,.1,-.03,.2);
+ box(g,.06,2.1,4.8,w,-2.17,.99,.2);box(g,.06,2.1,4.8,w,2.37,.99,.2);
+ box(g,4.6,2.1,.06,w,.1,.99,-2.17);box(g,4.6,2.1,.06,w,.1,.99,2.57);
+ box(g,.012,.42,1.06,M('#2a2c31',.8),-2.135,.3,-1.33);
+ for(let i=0;i<7;i++)box(g,.012,1.25,.15,M('#c9c8c4',.4,.5),-2.135,.78,-.38+i*.21);
+ box(g,.012,1.9,4.4,M('#2c2f34',.9),2.335,1,.2);
+ [-1.4,-.5,.4].forEach(z=>rbox(g,.18,.01,.6,.08,M('#25272b',.8),1.12,.005,z));
+ const ft=M('#2a2c31',.8);[[-1.9,-1.9],[2.1,-1.9],[-1.9,2.3],[2.1,2.3]].forEach(([x,z])=>cyl(g,.12,.04,ft,x,-.08,z));
+});
+const BH=[[-1.4,-1.1],[-.2,-1.1],[1.35,-1.1],[-1.4,.1],[-.2,.1],[1.35,.1],[-1.4,1.1],[-.2,1.1],[1.35,1.1]];
+part('standoffs','pc',{anchor:[-.62,.1,-.73]},g=>{const b=M('#c9a44c',.35,.8);BH.forEach(([x,z])=>cyl(g,.045,.08,b,x-.62,.04,z-.73,8))});
+part('mbBox','pc',{home:[0,0,0],anchor:[1.5,.4,1.2]},g=>{rbox(g,3.4,.5,2.8,.05,M('#e6e1d8',.85),0,.17,0);box(g,3.41,.12,.6,M('#ff5a1f',.7),0,.25,.9)});
+
+/* ---------- PC: motherboard ---------- */
+part('board','pc',{home:{bench:[0,.46,0],case:[-.62,.12,-.73]},from:[0,1.8,0],anchor:[.2,.1,.2]},g=>{
+ box(g,3.05,.04,2.44,M('#1b1d21',.7,.1),0,-.02,0);
+ const gm=M(gun,.35,.65),bl=M('#121316',.6,.1),sl=M('#2b2e33',.5,.2),sil=M('#b9bdc3',.3,.8);
+ box(g,.3,.36,1.0,M('#2d3036',.45,.4),-1.37,.18,-.6);
+ box(g,1.05,.24,.2,gm,-.5,.12,-.98);box(g,.2,.24,.8,gm,-1.02,.12,-.45);
+ box(g,.62,.04,.64,sil,-.45,.02,-.55);box(g,.46,.045,.46,M('#8f7a45',.4,.7),-.45,.023,-.55);box(g,.02,.03,.6,sil,-.1,.03,-.55);
+ box(g,.22,.12,.1,bl,-1.05,.06,-1.15);box(g,.1,.06,.05,bl,0,.03,-1.12);
+ [.25,.37,.52,.64].forEach(x=>{box(g,.07,.08,1.36,sl,x,.04,-.4);box(g,.08,.1,.06,M('#4a4e55',.5),x,.05,.3)});
+ box(g,.1,.14,.5,bl,1.42,.07,-.45);
+ box(g,.89,.1,.08,M('#8d9298',.35,.7),-.8,.05,.45);box(g,.5,.08,.06,sl,-1.0,.04,.95);
+ box(g,.06,.05,.26,bl,-1.04,.025,.12);
+ box(g,.5,.08,.5,gm,.6,.04,.75);
+ box(g,.1,.08,.2,bl,1.45,.04,.5);box(g,.06,.08,.25,bl,1.42,.05,.1);box(g,.12,.06,.06,bl,1.15,.03,1.12);
+ cyl(g,.1,.02,sil,0,.01,.9);
+ const cap=M('#2c2f35',.4,.6);[[-.85,-.2],[-.75,-.2],[-.65,-.2],[-.1,-.95],[0,-.95],[-.1,-.2]].forEach(([x,z])=>cyl(g,.03,.08,cap,x,.04,z,10));
+ BH.forEach(([x,z])=>cyl(g,.05,.002,sil,x,.001,z,12));
+});
+part('cpu','pc',{parent:'board',home:[-.45,0,-.55],from:[0,.9,0],anchor:[0,.1,0]},g=>{
+ box(g,.42,.02,.42,M('#2f6b3a',.6),0,.05,0);box(g,.34,.03,.34,M('#c7cbd1',.25,.85),0,.075,0);
+ const t=box(g,.05,.004,.05,M('#d9b24a',.3,.9),-.17,.062,.17);t.rotation.y=Math.PI/4;
+});
+part('paste','pc',{parent:'board',home:[-.45,.096,-.55],from:[0,.5,0],anchor:[0,.02,0]},g=>{const m=mesh(new T.SphereGeometry(.06,16,8),M('#c9ccd1',.35,.2));m.scale.y=.35;g.add(m)});
+part('cooler','pc',{parent:'board',home:[-.45,.09,-.55],from:[0,1.9,0],anchor:[0,.9,0]},g=>{
+ const cu=M('#c8834f',.3,.85);box(g,.4,.06,.4,cu,0,.03,0);box(g,.9,.03,.08,M('#25282d',.4,.4),0,.075,0);
+ [-.12,-.04,.04,.12].forEach(z=>cyl(g,.025,1.35,cu,0,.75,z,10));
+ const fin=M('#d5d9de',.32,.75);for(let i=0;i<24;i++)box(g,.5,.018,1.2,fin,0,.38+i*.05,0);
+ box(g,.52,.05,1.22,M('#25282d',.4,.3),0,1.6,0);
+ fan(g,1.2,'#25282d','#3a3f47',.37,.97,0,'x');
+});
+function ram(name,x){part(name,'pc',{parent:'board',home:[x,0,-.4],from:[0,1,0],anchor:[0,.42,0]},g=>{
+ box(g,.03,.32,1.33,M('#2f6b3a',.6),0,.21,0);box(g,.06,.3,1.3,M('#2a2d33',.45,.45),0,.23,0);box(g,.065,.04,1.28,LED('#ff6a2b'),0,.4,0);box(g,.031,.02,1.33,M('#d9b24a',.3,.9),0,.055,0)})}
+ram('ram1',.37);ram('ram2',.64);
+part('m2','pc',{parent:'board',home:[-.62,.045,.12],from:[.5,.35,0],anchor:[0,.03,0]},g=>{
+ box(g,.8,.012,.22,M('#15171a',.6),0,0,0);box(g,.56,.004,.2,M('#ebe8e1',.8),.05,.008,0);box(g,.18,.004,.08,M('#ff5a1f',.7),.1,.011,0);box(g,.03,.013,.2,M('#d9b24a',.3,.9),-.4,0,0);
+});
+part('cpuFanCable','pc',{parent:'board',from:[0,.4,0],anchor:[0,.1,-1.12]},g=>{cable(g,[[-.06,.5,-1.08],[-.02,.32,-1.17],[0,.14,-1.15],[0,.07,-1.12]],.014,'#202226')});
+
+/* ---------- PC: big parts ---------- */
+part('psu','pc',{home:[-1.35,.75,2.1],from:[0,1.9,0],anchor:[0,.8,0]},g=>{
+ box(g,1.6,1.5,.86,M('#1b1d20',.5,.35));
+ fan(g,.82,'#1b1d20','#2b2e33',0,.76,0,'y');
+ for(let i=0;i<6;i++)box(g,.02,.12,.18,M('#2c2f35',.6),.805,-.45+i*.18,-.15);
+ box(g,.9,.004,.22,M('#ff5a1f',.6),0,.751,.31);
+});
+part('gpu','pc',{home:[-.78,.12,-.28],from:[0,1.8,0],anchor:[0,1.05,.3]},g=>{
+ box(g,2.75,1.2,.04,M('#17191c',.6),0,.72,0);
+ box(g,2.6,1.22,.4,M('#2a2d33',.45,.35),.05,.73,.24);
+ [-.85,0,.85].forEach(x=>fan(g,.78,'#2a2d33','#16181b',x,.73,.45,'z'));
+ box(g,2.4,.03,.07,LED('#ff6a2b'),0,1.35,.36);
+ box(g,2.7,.02,.44,M('#3a3e45',.4,.6),.02,1.345,.22);
+ box(g,.03,1.35,.14,M('#c9ccd0',.3,.8),-1.39,.72,.06);
+ box(g,.85,.1,.025,M('#d9b24a',.3,.9),0,.08,0);
+ box(g,.3,.1,.1,M('#111214',.6),1.0,1.4,.05);
+});
+part('ssd','pc',{home:[1.65,.04,1.0],from:[0,1,0],anchor:[0,.1,0]},g=>{
+ box(g,.7,.07,1.0,M('#22252a',.5,.3),0,0,0);box(g,.5,.005,.6,M('#ebe8e1',.8),0,.038,.05);box(g,.3,.006,.1,M('#ff5a1f',.7),0,.04,-.2);
+ cable(g,[[-.3,.03,-.48],[-.6,.12,-.75],[-.8,.15,-1.1],[-.82,.14,-1.23]],.02,'#3a3d44');
+ cable(g,[[.2,.04,.5],[.1,.2,.9],[-1.5,.4,1.0],[-2.2,.5,1.05]],.025,'#1d1f23');
+});
+part('fanFront','pc',{home:[2.22,1.0,-.1],from:[0,1.6,0],anchor:[0,.6,0]},g=>{[-1.3,-.05,1.2].forEach(z=>fan(g,1.2,'#2a2d33','#3a3f47',0,0,z,'x'))});
+part('fanRear','pc',{home:[-2.0,1.1,-1.35],from:[0,1.6,0],anchor:[0,.6,0]},g=>{fan(g,1.2,'#2a2d33','#3a3f47',0,0,0,'x')});
+const cb='#1c1e22';
+part('c24','pc',{from:[0,.9,0],anchor:[.95,.3,-1.18]},g=>{cable(g,[[-.55,.7,2.0],[.4,.9,1.9],[1.55,.7,1.2],[1.5,.45,-.2],[1.25,.25,-1.0],[1.05,.2,-1.18]],.065,cb);box(g,.12,.14,.48,M('#202226',.6),.94,.2,-1.18)});
+part('cEPS','pc',{from:[0,.9,0],anchor:[-1.67,.3,-1.88]},g=>{cable(g,[[-.55,1.0,1.95],[1.0,1.2,1.6],[1.7,1.1,.2],[1.6,.9,-1.6],[.2,.6,-2.02],[-1.3,.38,-2.02],[-1.67,.3,-1.92]],.04,cb);box(g,.22,.12,.12,M('#202226',.6),-1.67,.25,-1.88)});
+part('cPCIe','pc',{from:[0,.9,0],anchor:[.22,1.6,-.23]},g=>{cable(g,[[-.55,1.2,1.85],[.3,1.75,1.3],[.25,1.8,.4],[.22,1.62,-.12]],.045,cb);box(g,.3,.1,.12,M('#202226',.6),.22,1.5,-.23)});
+part('cFP','pc',{from:[0,.6,0],anchor:[.53,.2,.39]},g=>{['#d8d6d2','#c8371e','#3b82c4'].forEach((c,i)=>cable(g,[[2.3,.25+i*.03,2.3],[1.6,.15+i*.02,1.8],[.9,.15,1.0],[.55,.13,.45]].map(p=>[p[0]+i*.03,p[1],p[2]]),.012,c));box(g,.1,.05,.07,M('#202226',.6),.55,.17,.39)});
+part('cUSB','pc',{from:[0,.6,0],anchor:[.84,.25,-.63]},g=>{cable(g,[[2.3,.4,-1.95],[1.7,.35,-1.5],[1.1,.25,-.7],[.88,.22,-.63]],.03,'#2f4b8f');box(g,.06,.08,.22,M('#2f4b8f',.6),.84,.2,-.63)});
+part('glass','pc',{from:[0,1.6,0],anchor:[1.4,2.1,1.4]},g=>{const gm=M('#9fb6c8',.05,.2,{transparent:true,opacity:.2});gm.userData.base=.2;const m=box(g,4.6,.04,4.8,gm,.1,2.06,.2);m.castShadow=false;
+ const s=M('#c9ccd0',.3,.8);[[-2,-2],[2.2,-2],[-2,2.4],[2.2,2.4]].forEach(([x,z])=>cyl(g,.06,.03,s,x,2.09,z,12))});
+part('pcMat','pc',{},g=>{rbox(g,13,.04,10,.4,M('#30363d',.95),0,-.12,0)});
+
+/* ---------- LAPTOP ---------- */
+const alu='#a3a8b0';
+part('lapMat','laptop',{},g=>{rbox(g,8,.03,5.6,.3,M('#d5cfc5',.95),0,-.1,0)});
+part('lapBody','laptop',{anchor:[0,.3,0]},g=>{
+ const a=M(alu,.35,.65);rbox(g,3.4,.07,2.3,.12,a,0,-.04,0);rbox(g,3.4,.14,2.3,.12,a,0,.07,0);
+ box(g,3.3,.2,.06,a,0,.24,1.12);box(g,3.3,.2,.06,a,0,.24,-1.12);box(g,.06,.2,2.2,a,1.67,.24,0);box(g,.06,.2,2.2,a,-1.67,.24,0);
+ box(g,3.25,.01,2.15,M('#2a2d33',.8),0,.145,0);
+ box(g,2.3,.02,1.0,M('#173b2b',.6),-.05,.155,-.45);
+ const cu=M('#c8834f',.3,.85);box(g,2.5,.025,.1,cu,0,.18,-.62);box(g,.5,.03,.4,cu,0,.18,-.52);
+ [-1.2,1.2].forEach(x=>{cyl(g,.32,.08,M('#1d1f23',.5),x,.19,-.62,32);const r=new T.Group();r.position.set(x,.235,-.62);g.add(r);const bm=M('#3a3f47',.5);for(let i=0;i<11;i++){const b=mesh(new T.BoxGeometry(.2,.012,.03),bm);b.position.x=.14;const pv=new T.Group();pv.rotation.y=i*Math.PI*2/11;b.rotation.y=.5;pv.add(b);r.add(pv)}r.rotation.x=0;spinners.push(r);r.userData.y=1});
+ box(g,2.5,.1,.75,M('#2b2e34',.6,.2),0,.2,.74);box(g,1.0,.004,.3,M('#e3dfd6',.8),0,.252,.74);
+ [-.62,0,.62].forEach(x=>box(g,.006,.004,.7,M('#3b3f46',.7),x,.252,.74));
+ box(g,.3,.015,.3,M('#173b2b',.6),1.27,.16,.08);cyl(g,.012,.3,M('#222',.6),1.4,.175,-.1);
+ [-1.47,1.47].forEach(x=>box(g,.22,.06,.5,M('#1d1f23',.7),x,.175,.75));
+ box(g,.72,.05,.08,M('#121316',.6),-.5,.17,-.04);box(g,.06,.04,.24,M('#121316',.6),.14,.17,.1);
+ box(g,.34,.03,.12,M('#e8e6e1',.6),0,.172,.31);
+});
+part('charger','laptop',{from:[-.8,0,0],anchor:[-1.75,.1,.3]},g=>{cable(g,[[-3.6,-.06,.9],[-2.6,-.06,.5],[-2.0,.05,.3],[-1.76,.08,.3]],.035,'#2a2c31');box(g,.16,.08,.12,M('#2a2c31',.5),-1.72,.08,.3)});
+part('batConn','laptop',{home:[0,0,0],from:[0,.3,.3],anchor:[0,.22,.32]},g=>{box(g,.3,.04,.1,M('#f1efe9',.5),0,.2,.32);[-.08,-.03,.03,.08].forEach((x,i)=>cable(g,[[x,.2,.37],[x,.23,.42],[x,.24,.48]],.012,i<2?'#c8371e':'#1a1a1a'))});
+function soram(name,lab){part(name,'laptop',{home:[-.5,.19,.13],from:[0,.5,.6],anchor:[0,.05,0]},g=>{
+ box(g,.7,.012,.3,M('#1f6a3a',.6));[-.24,-.08,.08,.24].forEach(x=>box(g,.13,.014,.1,M('#141517',.5),x,.008,.05));box(g,.7,.013,.04,M('#d9b24a',.3,.9),0,0,-.14);
+ if(lab)box(g,.3,.004,.08,M('#ff5a1f',.7),0,.009,-.06)})}
+soram('lapRamOld',0);soram('lapRam',1);
+function ssdL(name,lab){part(name,'laptop',{home:[.57,.175,.1],from:[.7,.4,0],anchor:[0,.05,0]},g=>{
+ box(g,.8,.015,.22,M(lab?'#15171a':'#1f6a3a',.6));box(g,.56,.004,.2,M(lab?'#ebe8e1':'#c9c4b8',.8),.05,.01,0);if(lab)box(g,.2,.005,.08,M('#ff5a1f',.7),.1,.013,0);cyl(g,.03,.03,M('#c9ccd0',.3,.8),.42,.01,0,10)})}
+ssdL('lapSsdOld',0);ssdL('lapSsd',1);
+part('bottomPanel','laptop',{from:[0,.8,-1.8],anchor:[-1.2,.4,.9]},g=>{
+ const a=M('#9ba0a8',.4,.6);rbox(g,3.4,.03,2.3,.12,a,0,.355,0);
+ for(let i=0;i<14;i++)box(g,.04,.006,.5,M('#3a3d43',.8),-.85+i*.13,.372,-.55);
+ [-.95,.95].forEach(z=>rbox(g,2.7,.03,.1,.05,M('#1d1f23',.9),0,.385,z));
+});
+part('screws','laptop',{from:[0,.4,0],anchor:[1.55,.4,1.0]},g=>{const s=M('#2a2c30',.35,.7);[[-1.55,-1.0],[-.5,-1.02],[.5,-1.02],[1.55,-1.0],[-1.55,0],[1.55,0],[-1.55,1.0],[-.5,1.02],[.5,1.02],[1.55,1.0]].forEach(([x,z])=>cyl(g,.035,.02,s,x,.378,z,12))});
+
+/* ---------- DESK ---------- */
+part('deskTop','desk',{},g=>{rbox(g,14,.2,6.6,.15,M('#cdb89c',.75),0,-.1,0);box(g,.25,3,.25,M('#2a2c31',.6),-6.6,-1.7,-3);box(g,.25,3,.25,M('#2a2c31',.6),6.6,-1.7,-3);box(g,.25,3,.25,M('#2a2c31',.6),-6.6,-1.7,3);box(g,.25,3,.25,M('#2a2c31',.6),6.6,-1.7,3)});
+part('tower','desk',{home:[5.4,2.3,-.9],anchor:[0,1,2.2]},g=>{
+ rbox(g,2.1,4.6,4.4,.12,M(white,.5,.2),0,0,0);
+ box(g,1.9,4.3,.02,M('#2c2f34',.85),0,0,2.21);
+ box(g,.02,4.1,4.0,M('#1a1d22',.1,.3),-1.06,0,0);
+ cyl(g,.09,.04,LED('#ff6a2b'),.6,2.18,1.9,16);
+ [[-.5,1.0],[-.5,-.4],[-.5,-1.8]].forEach(([y,z])=>{const r=new T.Mesh(new T.TorusGeometry(.42,.035,8,32),LED('#ff8a50'));r.rotation.y=Math.PI/2;r.position.set(-1.075,y+1.1,z+.4);g.add(r)});
+ box(g,.5,1.0,.02,M('#3b3f46',.6),-.4,1.4,-2.21);box(g,.9,.25,.02,M('#3b3f46',.6),0,-.1,-2.21);
+});
+const scr=document.createElement('canvas');scr.width=1024;scr.height=576;{const c=scr.getContext('2d');const gr=c.createLinearGradient(0,0,1024,576);gr.addColorStop(0,'#14213d');gr.addColorStop(.6,'#7a2e2a');gr.addColorStop(1,'#ff6a2b');c.fillStyle=gr;c.fillRect(0,0,1024,576);
+ c.fillStyle='#ffffff22';for(let i=0;i<5;i++){c.beginPath();c.arc(780-i*90,250+i*40,160-i*20,0,7);c.fill()}c.fillStyle='#0d1018cc';c.fillRect(0,540,1024,36);c.fillStyle='#ffffffcc';[440,480,520,560].forEach(x=>c.fillRect(x,548,24,20));c.font='600 64px Geist,system-ui,sans-serif';c.fillStyle='#fff';c.fillText('Welcome',60,120)}
+const scrTex=new T.CanvasTexture(scr);scrTex.encoding=T.sRGBEncoding;
+const scrMat=new T.MeshBasicMaterial({map:scrTex,color:0x0a0a0a,toneMapped:false});
+part('monitor','desk',{home:[0,0,-1.6],from:[0,2.5,0],anchor:[0,2.7,.2]},g=>{
+ rbox(g,1.9,.06,1.1,.25,M('#2a2d33',.4,.4),0,.03,0);box(g,.3,2.3,.12,M('#2a2d33',.4,.4),0,1.15,-.3);
+ rbox(g,6.2,.12,3.6,.05,M('#1d1f23',.4,.3),0,2.62,-.2).rotation.x=Math.PI/2;
+ const s=new T.Mesh(new T.PlaneGeometry(6.0,3.4),scrMat);s.position.set(0,2.62,-.135);g.add(s);
+});
+part('keyboard','desk',{home:[0,.06,1.5],from:[0,1.2,.6],anchor:[0,.2,0]},g=>{
+ rbox(g,4.4,.12,1.45,.1,M('#d2d0cb',.5,.1));
+ const km=M('#f6f5f1',.45),geo=new T.BoxGeometry(.24,.07,.22),im=new T.InstancedMesh(geo,km,75),d=new T.Object3D();let n=0;
+ for(let r=0;r<5;r++)for(let c=0;c<15;c++){if(r===4&&c>3&&c<11)continue;d.position.set(-1.96+c*.28,.09,-.54+r*.27);d.updateMatrix();im.setMatrixAt(n++,d.matrix)}
+ im.count=n;im.castShadow=true;g.add(im);box(g,1.9,.07,.22,km,0,.09,.54);
+});
+part('mouse','desk',{home:[3.0,.13,1.6],from:[0,1.2,.6],anchor:[0,.2,0]},g=>{const m=mesh(new T.SphereGeometry(1,28,18),M('#f4f3ef',.4));m.scale.set(.32,.15,.52);g.add(m);cyl(g,.03,.06,M('#2a2c31',.5),0,.14,-.25,12).rotation.z=Math.PI/2});
+part('speakers','desk',{from:[0,1.6,0],anchor:[3.6,1.5,-1.0]},g=>{[-4.2,3.6].forEach(x=>{rbox(g,.9,1.5,.9,.1,M('#2a2d33',.5,.2),x,.75,-1.0);
+ const c1=cyl(g,.28,.04,M('#15171a',.6),x,.55,-.54,28);c1.rotation.x=Math.PI/2;const c2=cyl(g,.11,.04,M('#3a3e45',.3,.6),x,1.15,-.54,20);c2.rotation.x=Math.PI/2})});
+part('webcam','desk',{home:[0,4.5,-1.72],from:[0,1.2,0],anchor:[0,.12,.1]},g=>{const b=cyl(g,.12,.75,M('#1d1f23',.45),0,.08,0,20);b.rotation.z=Math.PI/2;const l=cyl(g,.07,.05,M('#0e1a2e',.1,.6),0,.08,.11,20);l.rotation.x=Math.PI/2;box(g,.28,.05,.3,M('#1d1f23',.5),0,-.06,-.1)});
+part('router','desk',{home:[-5.6,0,-2.0],from:[0,1.4,0],anchor:[0,.4,0]},g=>{rbox(g,1.4,.25,.9,.08,M('#f2f1ed',.5),0,.125,0);[-.5,0,.5].forEach((x,i)=>{const a=cyl(g,.03,.9,M('#2a2c31',.5),x,.65,-.4,8);a.rotation.z=(i-1)*.25});[-.3,-.15,0,.15].forEach(x=>cyl(g,.02,.01,LED('#3bd16f'),x,.255,.35,8))});
+part('strip','desk',{home:[-2.6,0,-2.6],from:[0,1.2,0],anchor:[0,.15,0]},g=>{rbox(g,2.6,.14,.5,.06,M('#f2f1ed',.5),0,.07,0);for(let i=0;i<6;i++)box(g,.22,.02,.24,M('#2a2c31',.6),-.9+i*.34,.14,0);box(g,.14,.03,.2,LED('#ff6a2b'),1.15,.15,0)});
+const DC=[[5.3,2.2,-3.15],[5.0,1.2,-3.3],[3.8,.06,-3.0],[1.2,.06,-2.4],[.1,.3,-2.0],[0,1.5,-1.95],[0,2.45,-1.93]];
+part('displayCable','desk',{from:[0,1,0],anchor:[5.3,2.2,-3.15]},g=>{cable(g,DC,.05,'#33363c',1)});
+part('kbCable','desk',{from:[0,.6,0],anchor:[.6,.1,.75]},g=>{cable(g,[[5.1,3.6,-3.15],[4.8,2.0,-3.3],[4.2,.05,-2.8],[2.2,.05,-.2],[1.0,.05,.6],[.6,.05,.77]],.03,'#2a2c31',1)});
+part('mouseCable','desk',{from:[0,.6,0]},g=>{cable(g,[[5.05,3.5,-3.15],[4.7,1.8,-3.3],[4.0,.05,-2.5],[3.3,.05,.5],[3.0,.05,1.08]],.025,'#2a2c31')});
+part('spkCable','desk',{from:[0,.6,0],anchor:[5.0,3.4,-3.15]},g=>{cable(g,[[5.0,3.4,-3.15],[4.6,1.5,-3.3],[3.8,.05,-2.2],[3.6,.4,-1.46]],.025,'#3bb36a',1);cable(g,[[3.6,.3,-1.47],[2.5,.05,-2.3],[-3.0,.05,-2.3],[-4.2,.3,-1.47]],.022,'#2a2c31')});
+part('camCable','desk',{from:[0,.6,0]},g=>{cable(g,[[.3,4.55,-1.8],[.6,4.2,-1.95],[.6,2.0,-2.0],[1.5,.05,-2.6],[4.0,.05,-3.0],[5.0,.8,-3.3],[5.2,3.3,-3.15]],.022,'#2a2c31')});
+part('ethCable','desk',{from:[0,.6,0],anchor:[5.4,3.9,-3.15]},g=>{cable(g,[[-5.2,.15,-2.45],[-3.5,.05,-2.95],[2.0,.05,-3.05],[4.5,.05,-3.15],[5.3,1.0,-3.35],[5.4,3.9,-3.15]],.03,'#2f6fd6',1)});
+part('powerCables','desk',{from:[0,.6,0]},g=>{cable(g,[[5.6,.5,-3.15],[4.8,.05,-3.1],[1,.05,-2.95],[-1.6,.12,-2.65]],.04,'#1d1f23',1);cable(g,[[.4,1.4,-1.92],[.4,.05,-2.2],[-.5,.05,-2.6],[-2.3,.12,-2.62]],.035,'#1d1f23');cable(g,[[-3.9,.07,-2.6],[-4.8,.05,-3.0],[-5.4,-.3,-3.4]],.04,'#1d1f23')});
+
+/* mesh index */
+const byPart={};scene.traverse(m=>{if(m.isMesh&&m.userData.part){(byPart[m.userData.part]=byPart[m.userData.part]||[]).push(m)}});
+const ALWAYS={pc:['pcMat'],laptop:['lapMat'],desk:['deskTop']};
+const desc=n=>{const out=[];P[n].obj.traverse(m=>{if(m.isMesh)out.push(m)});return out};
+function setOp(n,a){desc(n).forEach(m=>{const mt=m.material,b=mt.userData.base??1;mt.opacity=a*b;mt.transparent=a<1||b<1;mt.depthWrite=a>.5||b<1?mt.depthWrite:false;if(a>=1)mt.depthWrite=true})}
+const homeOf=(p,lay)=>p.home.isVector3?p.home:(p.home[lay]||p.home.case);
+const worldHome=(n,lay)=>{const p=P[n],v=homeOf(p,lay).clone();return p.parent?v.add(worldHome(p.parent,lay)):v};
+function stateAt(l,k){const s=new Set(l.base);for(let i=0;i<=k;i++){(l.steps[i].rm||[]).forEach(x=>s.delete(x));(l.steps[i].add||[]).forEach(x=>s.add(x))}return s}
+let anims=[],active=[],powered=false,focus=null,tween=null,lay='case',curScene=null;
+const ACC=lin('#ff5a1f');
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function camFor(t,c){let[d,e,a]=c;d*=camera.aspect<1?1.75:1.28;const E=e*Math.PI/180,A=a*Math.PI/180;return new T.Vector3(t.x+d*Math.cos(E)*Math.sin(A),t.y+d*Math.sin(E),t.z+d*Math.cos(E)*Math.cos(A))}
+let camGoal=null;
+window.applyStep=function(lessonChanged){
+ const l=L[li],st=l.steps[si];lay=l.layout||'case';
+ Object.entries(roots).forEach(([k,r])=>r.visible=k===l.scene);curScene=l.scene;
+ const before=stateAt(l,si-1),after=stateAt(l,si),now=performance.now();anims=[];
+ const names=Object.keys(P).filter(n=>P[n].scene===l.scene);
+ const changed=names.filter(n=>before.has(n)!==after.has(n));
+ const skip=n=>{let p=P[n].parent;while(p){if(changed.includes(p))return true;p=P[p].parent}return false};
+ names.forEach(n=>{const p=P[n];if(ALWAYS[l.scene].includes(n)){p.obj.visible=true;return}
+  p.obj.position.copy(homeOf(p,lay));const a=before.has(n),b=after.has(n);
+  if(a&&b||(b&&skip(n))){p.obj.visible=true;setOp(n,1)}
+  else if(!a&&!b||(!b&&skip(n))){p.obj.visible=false}
+  else if(b){p.obj.visible=true;anims.push({n,t0:now+120,dir:1});p.obj.position.add(p.from);setOp(n,0)}
+  else{p.obj.visible=true;anims.push({n,t0:now+60,dir:-1});setOp(n,1)}});
+ if(reduce)anims.forEach(a=>a.t0=-1e9);
+ active=st.f?[st.f]:changed.filter(n=>after.has(n)&&!skip(n));if(!active.length)active=changed.slice(0,1);
+ focus=st.f||active[0]||changed[0]||null;powered=!!st.pw;
+ const tgt=l.tgt?new T.Vector3(...l.tgt):focus?worldHome(focus,lay).add(P[focus].anchor):new T.Vector3();
+ camGoal={t:tgt,p:camFor(tgt,st.cam||l.cam)};
+ tween={t0:now,d:reduce?1:(lessonChanged?1300:1100),ft:controls.target.clone(),fp:camera.position.clone(),...camGoal};
+ if(lessonChanged&&!tween.init){camera.position.copy(camFor(tgt,[(st.cam||l.cam)[0]*1.35,(st.cam||l.cam)[1]+8,(st.cam||l.cam)[2]-20]));tween.fp=camera.position.clone()}
+};
+controls.addEventListener('start',()=>{tween=null});
+$('#reset').addEventListener('click',()=>{if(camGoal)tween={t0:performance.now(),d:reduce?1:900,ft:controls.target.clone(),fp:camera.position.clone(),...camGoal}});
+function size(){const w=hero.clientWidth,h=hero.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<600?48:38;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(hero);size();
+const tag=$('#tag'),v3=new T.Vector3();
+function frame(now){
+ requestAnimationFrame(frame);
+ anims=anims.filter(a=>{const p=P[a.n],k=Math.min(1,Math.max(0,(now-a.t0)/(a.dir>0?900:650))),e=ease(k),h=homeOf(p,lay);
+  if(a.dir>0){p.obj.position.copy(h).addScaledVector(p.from,1-e);setOp(a.n,e)}else{p.obj.position.copy(h).addScaledVector(p.from,e);setOp(a.n,1-e);if(k>=1)p.obj.visible=false}
+  if(k>=1&&a.dir>0)setOp(a.n,1);return k<1});
+ if(tween){const k=Math.min(1,(now-tween.t0)/tween.d),e=ease(k);controls.target.lerpVectors(tween.ft,tween.t,e);camera.position.lerpVectors(tween.fp,tween.p,e);if(k>=1)tween=null}
+ controls.update();
+ const pulse=(reduce?.16:.11+.08*Math.sin(now/260))*(active.length===1&&active[0]==='board'?.5:1);
+ Object.entries(byPart).forEach(([n,ms])=>{if(P[n].scene!==curScene)return;const on=active.includes(n);ms.forEach(m=>{const mt=m.material;if(!mt.emissive)return;const led=mt.userData.led;
+  if(on)mt.emissive.copy(ACC).multiplyScalar(pulse);else if(led&&powered)mt.emissive.copy(led).multiplyScalar(1.4);else mt.emissive.setRGB(0,0,0)})});
+ if(powered&&!reduce)spinners.forEach(r=>{if(r.userData.y)r.rotation.y+=.35;else r.rotation.z+=.35});
+ scrMat.color.setHex(powered&&curScene==='desk'?0xffffff:0x0c0c0e);
+ if(focus){v3.copy(worldHome(focus,lay)).add(P[focus].anchor);v3.project(camera);const w=hero.clientWidth,h=hero.clientHeight,x=(v3.x+1)/2*w,y=(1-v3.y)/2*h;
+  tag.style.transform=`translate(${x}px,${y}px)`;tag.classList.toggle('flip',x>w-260);tag.style.opacity=v3.z<1&&x>0&&x<w&&y>60&&y<h?1:0}else tag.style.opacity=0;
+ renderer.render(scene,camera);
+}
+applyStep(true);requestAnimationFrame(frame);
+setTimeout(()=>$('#loader').classList.add('gone'),350);
+}
+}
+</script>
+</body>
+</html>
